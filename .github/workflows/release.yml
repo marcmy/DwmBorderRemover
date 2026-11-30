@@ -23,8 +23,8 @@ jobs:
       - name: Resolve version
         shell: pwsh
         run: |
-          if ("${{ github.ref }}" -like "refs/tags/*") {
-            $version = "${{ github.ref_name }}" -replace '^v', ''
+          if ("$env:GITHUB_REF" -like "refs/tags/*") {
+            $version = "$env:GITHUB_REF_NAME" -replace '^v', ''
           }
           else {
             $version = (Get-Content RELEASE_VERSION -Raw).Trim() -replace '^v', ''
@@ -63,14 +63,15 @@ jobs:
         run: dotnet restore DwmBorderRemover.sln
 
       - name: Publish self-contained app
+        shell: pwsh
         run: >-
           dotnet publish src/DwmBorderRemover/DwmBorderRemover.csproj
           --configuration Release
           --runtime win-x64
           --self-contained true
           --output artifacts/publish
-          -p:Version=${{ env.APP_VERSION }}
-          -p:FileVersion=${{ env.APP_VERSION }}.0
+          -p:Version=$env:APP_VERSION
+          -p:FileVersion="$($env:APP_VERSION).0"
           -p:PublishSingleFile=true
           -p:PublishReadyToRun=true
 
@@ -82,7 +83,7 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force artifacts/installer | Out-Null
-          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DMyAppVersion=${{ env.APP_VERSION }}" installer/DwmBorderRemover.iss
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DMyAppVersion=$env:APP_VERSION" installer/DwmBorderRemover.iss
 
       - name: Create GitHub release
         uses: softprops/action-gh-release@v3
